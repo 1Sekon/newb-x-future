@@ -2,11 +2,10 @@ $input a_color0, a_position, a_texcoord0
 #ifdef INSTANCING
   $input i_data1, i_data2, i_data3
 #endif
-$output v_fog, v_occlusionUVHeight, v_texcoord0, v_texcoord1
+$output v_fog, v_occlusionUVHeight, v_texcoord0, v_texcoord1, v_dayFac, v_zenith
 
 #include <bgfx_shader.sh>
 #include <MinecraftRenderer.Materials/FogUtil.dragonh>
-#include <newb/config.h>
 
 uniform vec4 Dimensions;
 uniform vec4 ViewPosition;
@@ -17,8 +16,14 @@ uniform vec4 FogColor;
 uniform vec4 Velocity;
 uniform vec4 PositionBaseOffset;
 uniform vec4 PositionForwardOffset;
+uniform vec4 DimensionID;
+uniform vec4 Day;
+uniform vec4 CameraPosition;
+
+#include <newb/main.sh>
 
 void main() {
+
   vec2 texcoord = UVOffsetAndScale.xy + (a_texcoord0 * UVOffsetAndScale.zw);
 
   #ifndef NO_VARIETY
@@ -31,6 +36,9 @@ void main() {
   vec3 basePos = a_position + PositionBaseOffset.xyz;
   vec3 worldPos = basePos - PARTICLE_BOX*trunc(basePos/PARTICLE_BOX);
   worldPos += PositionForwardOffset.xyz - 0.5*PARTICLE_BOX;
+  #ifdef WORLD_CURVATURE
+    worldPos.y -= length(worldPos.xz) * WORLD_CURVATURE;
+  #endif
 
   bool isRain = (UVOffsetAndScale.w > 3.8*UVOffsetAndScale.z) && Dimensions.x < 0.1;
   vec3 velocity = Velocity.xyz;
@@ -58,10 +66,15 @@ void main() {
 
   float fogIntensity = calculateFogIntensity(pos.z, FogAndDistanceControl.z, FogAndDistanceControl.x, FogAndDistanceControl.y);
 
+  nl_environment env = nlDetectEnvironment(DimensionID.x, TimeOfDay.x, Day.x, FogColor.rgb, FogAndDistanceControl.xyz);
+  nl_skycolor skycol = nlSkyColors(env);
+
   v_fog = vec4(FogColor.rgb, fogIntensity);
   v_occlusionUVHeight = vec3(occlusionUV, occlusionHeight);
   v_texcoord0 = texcoord;
   v_texcoord1 = a_texcoord0;
+  v_dayFac = env.dayFactor;
+  v_zenith = skycol.zenith;
 
   gl_Position = pos;
 }

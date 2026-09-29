@@ -1,4 +1,4 @@
-$input v_fog, v_occlusionUVHeight, v_texcoord0, v_texcoord1
+$input v_fog, v_occlusionUVHeight, v_texcoord0, v_texcoord1, v_dayFac, v_zenith
 
 #include <bgfx_shader.sh>
 #include <newb/main.sh>
@@ -15,6 +15,7 @@ bool isOccluded(const vec2 occlUV, const float occlHeight, const float occlHeigh
     return false;
   #else
     bool inBounds = occlUV.x >= 0.0 && occlUV.x <= 1.0 && occlUV.y >= 0.0 && occlUV.y <= 1.0;
+    
     #ifdef FLIP_OCCLUSION
       bool isUnder = occlHeight > occlHeightThreshold;
     #else
@@ -26,6 +27,8 @@ bool isOccluded(const vec2 occlUV, const float occlHeight, const float occlHeigh
 
 void main() {
   vec4 diffuse = texture2D(s_WeatherTexture, v_texcoord0);
+  vec4 occlLuminanceAndHeightThreshold = texture2D(s_OcclusionTexture, v_occlusionUVHeight.xy);
+
   vec4 occlData = texture2D(s_OcclusionTexture, v_occlusionUVHeight.xy);
   
   // occlData.x bits 1-8 for occlusion lsb part
@@ -36,7 +39,7 @@ void main() {
   // uvec4 uocclData = uvec4(round(occlData*255.0));
   // float occLum = float(uocclData.z & 15u)/15.0;
   // float occHeight = float((uocclData.x | (uocclData.y << 8u)) & 1023u)/1023.0;
-  float occlLuminance = fract(occlData.z*16.0);
+  float occlLuminance = fract(occlData.x*16.0);
   float occlHeightThreshold = ((0.25*occlData.x)+fract(64.0*occlData.y))*1024.0;
   occlHeightThreshold = (occlHeightThreshold + OcclusionHeightOffset.x) / 255.0;
 
@@ -65,10 +68,10 @@ void main() {
   diffuse.rgb *= diffuse.rgb*light;
   diffuse.rgb += 3.0*v_fog.rgb;
 
-  diffuse.rgb = colorCorrection(diffuse.rgb);
+  diffuse.rgb = colorCorrection(diffuse.rgb, v_zenith, dsn);
 
+  diffuse.a *= NXF_WEATHER_PARTICLE_ALPHA;
   diffuse.a *= lightingUV.y*(1.0-v_fog.a);
 
   gl_FragColor = diffuse;
 }
-

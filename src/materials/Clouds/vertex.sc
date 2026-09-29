@@ -2,23 +2,29 @@ $input a_color0, a_position
 #ifdef INSTANCING
   $input i_data0, i_data1, i_data2, i_data3
 #endif
-$output v_color0
+
+$output v_color0, v_dayFac, v_zenith, v_horizon, v_skyColor, v_sunDir
 #include <newb/config.h>
+#define CLOUD_PASS
+
 #if NL_CLOUD_TYPE >= 2
-  $output v_color1, v_color2, v_dayFactor
+  $output v_color1, v_color2, v_fogColor
 #endif
 
 #include <bgfx_shader.sh>
 #include <newb/main.sh>
 
 // uniform vec4 CloudColor;
+uniform vec4 FogColor;
 uniform vec4 FogAndDistanceControl;
 uniform vec4 ViewPositionAndTime;
-uniform vec4 TimeOfDay;
 uniform vec4 CameraPosition;
+uniform vec4 Day;
+
+//#define CameraPosition vec3(0.0, 0.0, 0.0)
 
 float fog_fade(vec3 wPos) {
-  return clamp(2.0-length(wPos*vec3(0.005, 0.002, 0.005)), 0.0, 1.0);
+  return clamp(2.0-length(wPos*vec3(0.004, 0.003, 0.004)), 0.0, 1.0);
 }
 
 void main() {
@@ -36,9 +42,14 @@ void main() {
   env.nether = false;
   env.underwater = false;
   env.rainFactor = rain;
-  env = calculateSunParams(env, TimeOfDay.x);
-
+  env.fogCol = FogColor.rgb;
+  env.duskDt = duskD(FogColor.rgb);
+  env.nightDt = nightD(FogColor.rgb);
+  env = calculateSunParams(env, TimeOfDay.x, Day.x);
   nl_skycolor skycol = nlOverworldSkyColors(env);
+  
+  vec3 skc = nlRenderSky(skycol, env, -normalize(mul(model, vec4(a_position, 1.0)).xyz), ViewPositionAndTime.w, false);
+  
   vec3 pos = a_position;
   vec3 worldPos;
 
@@ -50,11 +61,36 @@ void main() {
       pos.y *= (NL_CLOUD0_THICKNESS + rain*(NL_CLOUD0_RAIN_THICKNESS - NL_CLOUD0_THICKNESS));
       worldPos = mul(model, vec4(pos, 1.0)).xyz;
 
-      color.rgb = skycol.zenith + skycol.horizonEdge;
-      color.rgb += dot(color.rgb, vec3(0.3,0.4,0.3))*a_position.y;
-      color.rgb *= 1.0 - 0.8*rain;
-      color.rgb = colorCorrection(color.rgb);
-      color.a = NL_CLOUD0_OPACITY * fog_fade(worldPos.xyz);
+      // transparan atas
+      float topFade = clamp(1.0 - a_position.y, 0.0, 1.0);
+      // ambil posisi kamera & posisi cloud plane
+      float camY = ViewPositionAndTime.y;
+
+      #if BGFX_SHADER_LANGUAGE_GLSL
+        float cloudY = model[3][1];
+      #else
+        float cloudY = model[1][3];
+      #endif
+
+      // buat fade yg bisa dibalik
+      float finalFade = topFade;
+      // jika kamera lebih tinggi dari awan → balik gradasi
+      if (camY > cloudY) {
+        finalFade = 1.0 - topFade;
+      }
+
+      color = vec4(skc, NL_CLOUD0_OPACITY * finalFade * fog_fade(worldPos.xyz));
+      color.rgb += (getCloudTint(rain, dsn));// + 1.5*skc)*(0.5*a_position.y);
+      //color.rgb = mix(color.rgb, (getCloudTint(rain, dsn) + skc)+0.4, (0.5*a_position.y));
+      color.rgb *= getCloudBrightness(env.rainFactor, dsn);
+      
+      // #ifdef NL_AURORA
+      //   vec3 cloudPos = worldPos;
+      //   cloudPos.xz += CameraPosition.xz;
+      //   color += renderAurora(cloudPos, t, rain, FogColor.rgb)*(1.0-color.a);
+      // #endif
+      
+      color.rgb = colorCorrection(color.rgb, skycol.zenith, dsn);
 
       // clouds.png has two non-overlaping layers:
       // r=unused, g=layers, b=reference, a=unused
@@ -63,6 +99,7 @@ void main() {
       if (isL2) {
         #ifdef NL_CLOUD0_MULTILAYER
           worldPos.y += 64.0;
+          color.a *= 0.8;
         #else
           worldPos = vec3(0.0,0.0,0.0);
           color.a = 0.0;
@@ -81,7 +118,7 @@ void main() {
         vec3 cloudPos = worldPos;
         cloudPos.xz += CameraPosition.xz;
 
-        color = renderCloudsSimple(skycol, cloudPos, t, rain);
+        color = renderCloudsSimple(skc, cloudPos, t, rain, FogColor.rgb);
 
         // cloud depth
         worldPos.y -= NL_CLOUD1_DEPTH*color.a*3.3;
@@ -89,13 +126,13 @@ void main() {
         color.a *= NL_CLOUD1_OPACITY;
 
         #ifdef NL_AURORA
-          color += renderAurora(cloudPos, t, rain, env.dayFactor)*(1.0-color.a);
+          color += renderAurora(cloudPos, t, rain, FogColor.rgb)*(1.0-color.a);
         #endif
 
         color.a *= fade;
-        color.rgb = colorCorrection(color.rgb);
+        color.rgb = colorCorrection(color.rgb, skycol.zenith, dsn);
       #else // NL_CLOUD_TYPE 2
-        v_dayFactor = env.dayFactor;
+        v_fogColor = FogColor.rgb;
         v_color1 = vec4(skycol.zenith, rain);
         v_color2 = vec4(skycol.horizonEdge, ViewPositionAndTime.w);
         color = vec4(worldPos, fade);
@@ -118,10 +155,15 @@ void main() {
 
     worldPos = mul(u_invViewProj, apos).xyz;
 
-    v_dayFactor = env.dayFactor;
+    v_fogColor = FogColor.rgb;
     v_color0 = vec4(worldPos, h*h);
     v_color1 = vec4(skycol.zenith, rain);
     v_color2 = vec4(skycol.horizonEdge, ViewPositionAndTime.w);
     gl_Position = apos;
   #endif
+  v_dayFac = env.dayFactor;
+  v_zenith = skycol.zenith;
+  v_horizon = skycol.horizon;
+  v_skyColor = skc;
+  v_sunDir = env.sunDir;
 }

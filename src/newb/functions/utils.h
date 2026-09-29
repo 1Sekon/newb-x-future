@@ -15,4 +15,11 @@ float degToRad(float t) { return 0.0174533*t; }
 
 float luminance(vec3 x) { return dot(x, vec3(0.21, 0.71, 0.08)); }
 
+float henyeyGreenstein(float g, float costh) {
+  float g2 = g * g;
+  float denom = pow(1.0 + g2 - 2.0 * g * costh, 1.5);
+  return (1.0 - g2) / (4.0 * 3.14159265359 * denom);
+}
+
+
 #endif

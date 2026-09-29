@@ -1,14 +1,18 @@
-# Newb X Legacy
+![Title](docs/title.png "Title")
+# Newb X Future
 
-**Newb X Legacy** is a RenderDragon successor to the legacy GLSL shader, [Newb Shader](https://github.com/devendrn/newb-shader-mcbe). It is an enhanced vanilla shader that focuses on being lightweight and having soft aesthetics. It supports Minecraft Bedrock 1.26+ (Windows/Android/iOS).
+**Newb X Future** Is a vibrant customized shader variant for Minecraft Bedrock edition. Supports Minecraft Bedrock 1.26+ (Windows/Android/iOS).
 
 <br>
 
-![Screenshots](docs/screenshots.jpg "Newb X Legacy 15.47, MCBE 1.21.0")
+![Screenshots Sunset](docs/3bd33742-ac51-4a86-a7d7-74646381672a.jpeg "Newb X Future")
 
 ## Downloads
 
-You can download the shader pack from [release page](https://github.com/devendrn/newb-x-mcbe/releases/latest).
+You can download the shader pack from:
+> [CurseForge](https://www.curseforge.com/minecraft-bedrock/texture-packs/newb-x-future)
+>
+> [Discord Server](https://discord.com/channels/844591537430069279/1163421396634980443)
 
 ## Installation
 
@@ -67,8 +71,8 @@ Using shaders on iOS is not very straightforward and not recommended for beginne
 
 ### Get source code
 ```
-git clone https://github.com/devendrn/newb-x-mcbe/ -c core.symlinks=true
-cd newb-x-mcbe
+git clone https://github.com/1sekon/newb-x-future/ -c core.symlinks=true
+cd newb-x-future
 ```
 
 ### Install dependencies from requirements.txt

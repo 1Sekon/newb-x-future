@@ -1,0 +1,19 @@
+{
+  "name": "NoiseTexture",
+  "register_slot": 10,
+  "binding_slot": 10,
+  "type": "texture2D",
+  "precision": "lowp",
+  "access": "readonly",
+  "texture_format": "",
+  "default_texture": "",
+  "unordered_access": false,
+  "slot_count": 1,
+  "unknown": 0,
+  "texture_path": "textures/newb/noise_texture",
+  "sampler_state": {
+    "filter": "Bilinear",
+    "wrapping": "Repeat"
+  },
+  "custom_type_info": {}
+}

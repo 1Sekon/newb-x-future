@@ -9,5 +9,9 @@ vec4 i_data3      : TEXCOORD5;
 vec4 v_color0       : COLOR0;
 vec4 v_color1       : COLOR1;
 vec4 v_color2       : COLOR2;
-
-float v_dayFactor  : FACTOR0;
+vec3 v_fogColor     : COLOR3;
+float v_dayFac : DFAC;
+vec3 v_zenith : SZEN;
+vec3 v_horizon : SHOR;
+vec3 v_skyColor : SKL;
+vec3 v_sunDir : SDR;

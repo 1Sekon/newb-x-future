@@ -5,10 +5,11 @@ $input a_texcoord0, a_position
 $output v_posTime, v_texcoord0
 
 #include <bgfx_shader.sh>
-#include <newb/main.sh>
 
 //uniform vec4 FogColor;
 uniform vec4 ViewPositionAndTime;
+
+#include <newb/main.sh>
 
 void main() {
   #ifdef INSTANCING

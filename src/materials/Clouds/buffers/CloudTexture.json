@@ -1,0 +1,19 @@
+{
+  "name": "CloudTexture",
+  "register_slot": 11,
+  "binding_slot": 11,
+  "type": "texture2D",
+  "precision": "lowp",
+  "access": "readonly",
+  "texture_format": "",
+  "default_texture": "",
+  "unordered_access": false,
+  "slot_count": 1,
+  "unknown": 0,
+  "texture_path": "textures/newb/cloud_texture_blurred_1024",
+  "sampler_state": {
+    "filter": "Bilinear",
+    "wrapping": "Repeat"
+  },
+  "custom_type_info": {}
+}

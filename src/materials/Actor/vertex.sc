@@ -3,12 +3,9 @@ $input a_position, a_color0, a_texcoord0, a_indices, a_normal
   $input i_data0, i_data1, i_data2
 #endif
 
-$output v_color0, v_fog, v_light, v_texcoord0, v_edgemap
+$output v_color0, v_fog, v_light, v_texcoord0, v_edgemap, v_dayFac, v_zenith
 
 #include <bgfx_shader.sh>
-#include <MinecraftRenderer.Materials/DynamicUtil.dragonh>
-#include <MinecraftRenderer.Materials/TAAUtil.dragonh>
-#include <newb/main.sh>
 
 uniform vec4 OverlayColor;
 uniform vec4 TileLightColor;
@@ -18,8 +15,13 @@ uniform vec4 UVAnimation;
 uniform mat4 Bones[8];
 uniform vec4 ViewPositionAndTime;
 uniform vec4 RenderDistance;
-uniform vec4 TimeOfDay;
+uniform vec4 DimensionID;
+uniform vec4 Day;
 uniform vec4 CameraPosition;
+
+#include <MinecraftRenderer.Materials/DynamicUtil.dragonh>
+#include <MinecraftRenderer.Materials/TAAUtil.dragonh>
+#include <newb/main.sh>
 
 void main() {
   mat4 World = u_model[0];
@@ -37,20 +39,24 @@ void main() {
     worldPosition = mul(World, vec4(a_position, 1.0)).xyz;
   #endif
 
+  #ifdef WORLD_CURVATURE
+    worldPosition.y -= length(worldPosition.xz*WORLD_CURVATURE_RADIUS) * WORLD_CURVATURE;
+  #endif
+
   vec4 position = jitterVertexPosition(worldPosition);
 
   #if !(defined(DEPTH_ONLY_OPAQUE) || defined(DEPTH_ONLY) || defined(INSTANCING))
-    nl_environment env = nlDetectEnvironment(TimeOfDay.x, FogColor.rgb, FogControl.xyz);
+    nl_environment env = nlDetectEnvironment(DimensionID.x, TimeOfDay.x, Day.x, FogColor.rgb, FogControl.xyz);
     nl_skycolor skycol = nlSkyColors(env);
 
     float relativeDist = position.z/FogControl.z;
 
     vec3 viewDir = normalize(worldPosition.xyz);
-    viewDir.y = -viewDir.y;
+    viewDir = -viewDir;
 
     vec4 fogColor;
     fogColor.rgb = nlRenderSky(skycol, env, viewDir, ViewPositionAndTime.w, false);
-    fogColor.a = nlRenderFogFade(relativeDist, FogColor.rgb, FogControl.xy);
+    fogColor.a = nlRenderFogFade(relativeDist, FogColor.rgb, FogControl.xy, env, dsn, viewDir);
 
     if (env.nether) {
       // blend fog with void color
@@ -62,6 +68,8 @@ void main() {
     v_texcoord0 = texcoord0;
     v_color0 = a_color0;
     v_fog = fogColor;
+    v_dayFac = env.dayFactor;
+    v_zenith = skycol.zenith;
     #ifdef NL_ENTITY_EDGE_HIGHLIGHT
       v_edgemap = nlEntityEdgeHighlightPreprocess(texcoord0);
     #else

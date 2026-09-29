@@ -40,7 +40,7 @@ jobs:
         .\build.bat pack -p windows -v ${{ inputs.subversion }} --no-zip
     - uses: actions/upload-artifact@v4
       with:
-        name: newb-x-windows
+        name: nxf-windows
         path: ./build/pack-windows
   android:
     runs-on: ubuntu-latest
@@ -58,15 +58,15 @@ jobs:
           ${{ github.workspace }}/tool/data
     - run: pip install -r requirements.txt
     - run: |
-        ./build.sh setup
-        ./build.sh pack -p android -v ${{ inputs.subversion }} --no-zip
+        ./b.sh setup
+        ./b.sh pack -p android -v ${{ inputs.subversion }} --no-zip
     - uses: actions/upload-artifact@v4
       with:
-        name: newb-x-android
+        name: nxf-android
         path: ./build/pack-android
   ios:
     runs-on: ubuntu-latest
-    if:  ${{ (github.event.inputs.platform == 'iOS') || (github.event.inputs.platform == 'All') }}
+    if:  ${{ (github.event.inputs.platform == 'IOS') || (github.event.inputs.platform == 'All') }}
     steps:
     - uses: actions/checkout@v7
       with:
@@ -82,11 +82,11 @@ jobs:
           ${{ github.workspace }}/tool/data
     - run: pip install -r requirements.txt
     - run: |
-        ./build.sh setup
-        ./build.sh pack -p ios -v ${{ inputs.subversion }} --no-zip
+        ./b.sh setup
+        ./b.sh pack -p ios -v ${{ inputs.subversion }} --no-zip
     - uses: actions/upload-artifact@v4
       with:
-        name: newb-x-ios
+        name: nxf-ios
         path: ./build/pack-ios
   multiplatform:
     runs-on: windows-2022
@@ -108,5 +108,5 @@ jobs:
         .\build.bat pack -p multiplatform -v ${{ inputs.subversion }} --no-zip
     - uses: actions/upload-artifact@v4
       with:
-        name: newb-x-multiplatform
+        name: nxf-MultiPlatform
         path: ./build/pack-multiplatform

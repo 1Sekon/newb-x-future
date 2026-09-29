@@ -40,20 +40,20 @@ def get_materials_path(mats: [str]):
     return material_patterns
 
 
-def create_pack_manifest(config: dict) -> dict:
+def create_pack_manifest(config: dict, uuid_header: str, uuid_modules: str) -> dict:
     return {
         'format_version': 2,
         'header': {
             "name": config['name'],
             "description": config['description'],
-            "uuid": config['uuid'],
+            "uuid": uuid_header,
             "version": config['version'],
             "min_engine_version": config['min_supported_mc_version']
         },
         'modules': [
             {
                 'type': 'resources',
-                'uuid': '900f3d8b-37b4-465f-8f56-941687e36c35',
+                'uuid': uuid_modules,
                 'version': config['version']
             }
         ],

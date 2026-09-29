@@ -3,11 +3,10 @@ $input a_position, a_color0, a_texcoord0, a_indices, a_normal
   $input i_data0, i_data1, i_data2
 #endif
 
-$output v_color0, v_fog, v_light
+$output v_color0, v_fog, v_light, v_dayFac, v_zenith
 
 #include <bgfx_shader.sh>
 #include <MinecraftRenderer.Materials/TAAUtil.dragonh>
-#include <newb/main.sh>
 
 uniform vec4 FogControl;
 uniform vec4 FogColor;
@@ -16,8 +15,11 @@ uniform vec4 TileLightIntensity;
 uniform vec4 TileLightColor;
 uniform vec4 ViewPositionAndTime;
 uniform vec4 RenderDistance;
-uniform vec4 TimeOfDay;
+uniform vec4 DimensionID;
+uniform vec4 Day;
 uniform vec4 CameraPosition;
+
+#include <newb/main.sh>
 
 void main() {
   mat4 World = u_model[0];
@@ -31,20 +33,24 @@ void main() {
     wpos = mul(World, vec4(a_position, 1.0)).xyz;
   #endif
 
+  #ifdef WORLD_CURVATURE
+    wpos.y -= length(wpos.xz*WORLD_CURVATURE_RADIUS) * WORLD_CURVATURE;
+  #endif
+
   vec4 position = jitterVertexPosition(wpos);
 
   #if !(defined(DEPTH_ONLY) || defined(INSTANCING))
-    nl_environment env = nlDetectEnvironment(TimeOfDay.x, FogColor.rgb, FogControl.xyz);
+    nl_environment env = nlDetectEnvironment(DimensionID.x, TimeOfDay.x, Day.x, FogColor.rgb, FogControl.xyz);
     nl_skycolor skycol = nlSkyColors(env);
 
     float relativeDist = position.z/FogControl.z;
 
     vec3 viewDir = normalize(wpos.xyz);
-    viewDir.y = -viewDir.y;
+    viewDir = -viewDir;
 
     vec4 fogColor;
     fogColor.rgb = nlRenderSky(skycol, env, viewDir, ViewPositionAndTime.w, false);
-    fogColor.a = nlRenderFogFade(relativeDist, FogColor.rgb, FogControl.xy);
+    fogColor.a = nlRenderFogFade(relativeDist, FogColor.rgb, FogControl.xy, env, dsn, viewDir);
 
     if (env.nether) {
       // blend fog with void color
@@ -56,6 +62,8 @@ void main() {
     v_color0 = a_color0;
     v_fog = fogColor;
     v_light = vec4(light, 1.0);
+    v_dayFac = env.dayFactor;
+    v_zenith = skycol.zenith;
   #endif
 
   gl_Position = position;

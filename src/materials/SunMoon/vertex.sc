@@ -1,5 +1,5 @@
 $input a_position, a_texcoord0
-$output v_texcoord0
+$output v_texcoord0, v_pos
 
 #include <bgfx_shader.sh>
 
@@ -7,6 +7,7 @@ $output v_texcoord0
   #include <newb/config.h>
   #include <newb/functions/utils.h>
 
+  uniform vec4 Day;
   uniform vec4 TimeOfDay;
 #endif
 
@@ -16,6 +17,7 @@ void main() {
     vec3 pos = a_position;
     pos.x = -pos.x;
 
+    mat4 model = u_model[0];
     vec2 dir = mul(u_model[0], vec4(0.0, 0.0, 0.0, 1.0)).xy;
     float st = 2.0*PI*TimeOfDay.x + 0.5*PI;
     bool isSun = dot(vec2(cos(st), sin(st)), dir) > 0.0;
@@ -45,6 +47,8 @@ void main() {
     wpos.xy = mul(rmat2(st), -wpos.xy);
     wpos.yz = mul(rmat2(tilt), wpos.yz);
     wpos.xz = mul(rmat2(yaw), wpos.xz);
+    
+    v_pos = wpos.xyz;
 
     gl_Position = mul(u_viewProj, wpos);
   #else

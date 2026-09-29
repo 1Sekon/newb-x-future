@@ -1,4 +1,4 @@
-$input v_color0, v_fog, v_light, v_texcoord0, v_edgemap
+$input v_color0, v_fog, v_light, v_texcoord0, v_edgemap, v_dayFac, v_zenith
 
 #include <bgfx_shader.sh>
 #include <MinecraftRenderer.Materials/ActorUtil.dragonh>
@@ -42,7 +42,7 @@ void main() {
 
   albedo.rgb = mix(albedo.rgb, v_fog.rgb, v_fog.a);
 
-  albedo.rgb = colorCorrection(albedo.rgb);
+  albedo.rgb = colorCorrection(albedo.rgb, v_zenith, dsn);
 
   gl_FragColor = albedo;
 }

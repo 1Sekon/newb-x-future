@@ -1,0 +1,19 @@
+{
+  "name": "PlayerShadow",
+  "register_slot": 8,
+  "binding_slot": 8,
+  "type": "texture2D",
+  "precision": "lowp",
+  "access": "readonly",
+  "texture_format": "",
+  "default_texture": "",
+  "unordered_access": false,
+  "slot_count": 1,
+  "unknown": 0,
+  "texture_path": "textures/newb/player_shadow_mask",
+  "sampler_state": {
+    "filter": "Point",
+    "wrapping": "Clamp"
+  },
+  "custom_type_info": {}
+}

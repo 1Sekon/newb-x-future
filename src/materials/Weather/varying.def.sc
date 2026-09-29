@@ -10,3 +10,5 @@ vec4 v_fog               : COLOR0;
 vec3 v_occlusionUVHeight : COLOR1;
 vec2 v_texcoord0         : TEXCOORD0;
 vec2 v_texcoord1         : TEXCOORD1;
+float v_dayFac : DFAC;
+vec3 v_zenith : SZEN;

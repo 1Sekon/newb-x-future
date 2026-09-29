@@ -1,0 +1,19 @@
+{
+  "name": "SunraysTexture",
+  "register_slot": 5,
+  "binding_slot": 5,
+  "type": "texture2D",
+  "precision": "lowp",
+  "access": "readonly",
+  "texture_format": "",
+  "default_texture": "",
+  "unordered_access": false,
+  "slot_count": 1,
+  "unknown": 0,
+  "texture_path": "textures/newb/sunrays_texture",
+  "sampler_state": {
+    "filter": "Bilinear",
+    "wrapping": "Clamp"
+  },
+  "custom_type_info": {}
+}

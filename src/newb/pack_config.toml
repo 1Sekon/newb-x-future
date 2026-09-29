@@ -1,16 +1,17 @@
-name = "Newb Classic"
-version = [0, 16, 56]
+name = "Newb X Future"
+version = [0, 16, 55]
 min_supported_mc_version = [1, 26, 50]
 description = '''
 §c%w
-§7- An enchanced vanilla shader for Minecraft!
+§7- A newb shader variant that enhance the visual!
 %v
-§3https://newb-shader.devendrn.com/
+github repo: §3https://github.com/1Sekon/newb-x-future/
 ''' # %w = patch warning, %v = version
-authors = ["devendrn"]
-url = "https://newb-shader.devendrn.com/"
-uuid = "95f774cf-4afa-73e7-a21a-72146307b1d2" # Use https://www.uuidgenerator.net/version4
+authors = ["devendrn", "1Sekon"]
+url = "https://github.com/1Sekon/newb-x-future/"
+uuid = "2b876f38-1181-4865-a860-45d47c2a2030" # Use https://www.uuidgenerator.net/version4
 materials = ["Actor", "ActorGlint", "ActorMultiTexture", "Clouds", "EndSky", "ItemInHandColor", "ItemInHandColorGlint", "ItemInHandTextured", "RenderChunk","Sky", "Stars", "SunMoon", "Weather"]
+#  Sky RenderChunk EndSky Clouds SunMoon Weather Actor ActorGlint ItemInHandTextured ItemInHandColor ItemInHandColorGlint Stars
 
 [info] 
 copyright = '''
@@ -23,69 +24,97 @@ You can compile the shader from source and distribute the result under your own 
 Contact (Discord Server): https://discord.gg/newb-community-844591537430069279
 ''' # %a = authors
 credits = '''
+Simple Blackhole by Devendrn, Lincense: CC BY-SA 4.0
 '''
 
-# subpacks are arranged in left to right order
+# subpacks are arranged in left (up) to right (bottom) order
 # right-most subpack is enabled by default
+
+# [[subpack]]
+# define = "NFDM"
+# materials = ["RenderChunk"]
+# description = '''
+# §lDisable Normalmap§r
+#  - Disable normalmap effect on textures
+# '''
+
+# [[subpack]]
+# define = "L_S_SC"
+# materials = ["RenderChunk", "Clouds", "Sky", "EndSky", "LegacyCubemap", "Actor"]
+# description = '''
+# §lLow Saturation with Simple Clouds§r
+#  - Enable simple clouds with lowering the saturation
+# '''
+
+# [[subpack]]
+# define = "LOW_SATURATION"
+# materials = ["RenderChunk", "Clouds", "Sky", "EndSky", "LegacyCubemap", "Actor"]
+# description = '''
+# §lLow Saturation§r
+#  - Lowering the saturation if the default one looks oversaturated
+# '''
+
 [[subpack]]
 define = "REALISTIC_CLOUDS"
 materials = ["Clouds", "RenderChunk"]
 description = '''
-Realistic clouds
+§lRealistic Clouds§r
+ - Use realistic looking clouds
 '''
 
-[[subpack]]
-define = "ROUNDED_CLOUDS"
-materials = ["Clouds"]
-description = '''
-Rounded Clouds
-'''
+# [[subpack]]
+# define = "SC_NFSTRS"
+# materials = ["Clouds", "Sky"]
+# description = '''
+# §lSimple Clouds, No Falling Stars§r
+# - Simple clouds with disable falling stars effect
+# '''
 
 [[subpack]]
-define = "BOX_CLOUDS"
+define = "SIMPLE_CLOUDS"
 materials = ["Clouds", "RenderChunk"]
 description = '''
-Box Clouds
+§lSimple Clouds§r
+ - Use simple clouds if rounded clouds is really lag
+'''
+
+# [[subpack]]
+# define = "GLOSSY_EFFECTS"
+# materials = ["RenderChunk"]
+# description = '''
+# §lReflective Effects§r
+#  - Always reflection effect
+# '''
+
+[[subpack]]
+define = "MULTILAYER"
+materials = ["Clouds", "RenderChunk"]
+description = '''
+§lMultilayer Clouds§r
+ - Enable multilayer rounded clouds
+'''
+# - §cPerformance heavy! (or don't look at the clouds if possible)§r
+
+[[subpack]]
+define = "NO_WPWAVE"
+materials = ["RenderChunk"]
+description = '''
+§lNo Wave§r
+ - Disable plants and water wave and keep the swinging lantern
 '''
 
 [[subpack]]
-define = "CHUNK_ANIM"
-materials = ["RenderChunk"]
+define = "PERFORMANCED"
+materials = ["Sky", "RenderChunk", "EndSky", "Clouds", "Weather", "Actor", "ActorGlint", "ItemInHandTextured", "ItemInHandColor", "ItemInHandColorGlint"]
+# Sky RenderChunk Actor ActorGlint ItemInHandTextured ItemInHandColor ItemInHandColorGlint EndSky Clouds Weather
 description = '''
-Chunk loading animation
+§l§aPerformanced§r
+ - Disable some features and activate vanilla clouds to improve performance
 '''
-
-[[subpack]]
-define = "NO_WAVE_NO_FOG"
-materials = ["RenderChunk"]
-description = '''
-No fog and wave effects
-'''
-
-[[subpack]]
-define = "NO_FOG"
-materials = ["RenderChunk"]
-description = '''
-No fog effect
-'''
-
-[[subpack]]
-define = "NO_WAVE"
-materials = ["RenderChunk"]
-description = '''
-No wave effects
-'''
-
-#[[subpack]]
-#define = "LITE"
-#materials = ["Sky", "RenderChunk", "Actor", "ActorGlint", "EndSky", "Clouds", "SunMoon", "Weather", "ItemInHandTextured", "ItemInHandColor", "ItemInHandColorGlint", "Stars"]
-#description = '''
-#Many effects disabled. A bit lighter!
-#'''
-
+# - Disabled features : §lUnderwater GodRays, Aurora Reflection, Wet effect, Aurora, Shooting Stars§r
 [[subpack]]
 define = "DEFAULT"
 materials = []
 description = '''
-Default
+§lDefault§r
 '''

@@ -153,18 +153,27 @@ def run(args):
     pack_description: str = pack_config['description']
 
     patch_warning = "Only works with "
+    manifest_header = "2b876f38-1181-4865-a860-45d47c2a2030"
+    manifest_module = "4b5c2fae-0bf0-3415-a7a4-857809a4dc68"
+    
     if profile == 'android':
         patch_warning += "MB Loader"
+        
     if profile == 'ios':
         patch_warning += "Minecraft with Hynis"
+        manifest_header = "2b876f38-1181-2009-a860-45d47c2a2024"
+        manifest_module = "4b5c2fae-0bf0-3415-a7a4-855732a4dc68"
+        
     elif profile == 'windows':
-        patch_warning += "Wyvern Loader"
+        patch_warning += "BetterRenderDragon"
+        manifest_header = "2b876f38-1181-0814-a860-45d47c2a2030"
+        
     elif profile == 'multiplatform':
-        patch_warning += "MB Loader (Android) or Wyvern Loader (Windows) or Minecraft with Hynis (iOS)"
+        patch_warning += "MB Loader (Android) or BetterRenderDragon (Windows) or Minecraft with Hynis (iOS)"
 
     pack_description = pack_description.replace("%w", patch_warning).replace("%v", "v" + pack_version + "-" + args.p)
     pack_config['description'] = pack_description
-    pack_manifest = create_pack_manifest(pack_config)
+    pack_manifest = create_pack_manifest(pack_config, manifest_header, manifest_module)
 
     console.print("\n~ Build materials", style="bold")
 

@@ -6,7 +6,41 @@
 #include "utils.h"
 #include "noise.h"
 #include "clouds.h"
-
+/*
+float playerShadow(sampler2D tex, vec3 pos, vec3 camPos, vec3 lastCamPos, float frameTime, vec3 sunDir, vec3 moonDir, float t){
+  vec3 mainLightDir = sunDir.y > 0.0 ? sunDir : moonDir;
+  float velSpeed = (length(lastCamPos.xz - camPos.xz) / frameTime);
+  
+  pos.x *= -1.0;
+  vec2 uv = pos.zx;
+  uv.x += 0.5;
+  uv *= 0.49;
+  uv += vec2(4.0, 1.0)/16.0;
+  //uv.y += sin(t*0.5)*0.4*max(wpos.z, 0.0);
+  
+  vec2 hand = vec2(
+    (uv.x > 0.0 && uv.x < 0.375 ? 1.0 : 0.0) * (uv.y > 0.5 ? 1.0 : 0.0), 
+    (uv.x >= 0.625 && uv.x < 1.0 ? 1.0 : 0.0) * (uv.y > 0.5 ? 1.0 : 0.0)
+    );
+  vec2 handMove = clamp(vec2(
+    0.05 * sin(-t * clamp(velSpeed, 0.0, 3.0) - 0.23) * hand.x, 
+    0.05 * sin(t * clamp(velSpeed, 0.0, 3.0) + 0.23) * hand.y
+    ), 0.0, 1.0);
+  
+  vec2 leg = vec2(
+    (uv.x >= 0.375 && uv.x <= 0.5 ? 1.0 : 0.0) * (uv.y > 0.3125 && uv.y < 1.0 ? 1.0 : 0.0), 
+    (uv.x > 0.5 && uv.x < 0.625 ? 1.0 : 0.0) * (uv.y > 0.3125 && uv.y < 1.0 ? 1.0 : 0.0)
+    );
+  vec2 legMove = clamp(vec2(
+    0.13 * sin(-t * clamp(velSpeed, 0.0, 3.0)) * leg.x, 
+    0.13 * sin(t * clamp(velSpeed, 0.0, 3.0)) * leg.y
+    ), 0.0, 1.0);
+    
+  float s = texture2D(tex, vec2(uv.x, uv.y + (handMove.x + handMove.y) + (legMove.x + legMove.y))).r;
+  
+  return s;
+}
+*/
 vec3 sunLightTint(float dayFactor, float rain) {
   float nightFactor = step(dayFactor, 0.0);
   float dawnFactor = 1.0-dayFactor*dayFactor;
@@ -19,7 +53,7 @@ vec3 sunLightTint(float dayFactor, float rain) {
 }
 
 vec3 nlLighting(
-  sampler2D tex, nl_skycolor skycol, nl_environment env, vec3 wPos, out vec3 torchColor, vec3 COLOR,
+  sampler2D cloudTex, sampler2D tex, nl_skycolor skycol, nl_environment env, vec3 wPos, out vec3 torchColor, vec3 COLOR,
   vec2 uv1, vec2 lit, bool isTree, float shade, highp float t, float renderdistance, float TIME_OF_DAY, vec3 CAMERA_POS
 ) {
   vec3 light;
@@ -41,7 +75,7 @@ vec3 nlLighting(
   #endif
 
   vec3 torchLight = torchColor*torchAttenuation;
-  float gameBrightness = texelFetch(tex, ivec2(0,0), 0).g;
+  float gameBrightness = texelFetch(tex, ivec2(0, 0), 0).g;
   float lum = 0.0;
 
   if (env.nether || env.end) {
@@ -49,9 +83,10 @@ vec3 nlLighting(
 
     light = env.end ? NL_END_AMBIENT : NL_NETHER_AMBIENT;
     light *= gameBrightness;
-
+    
     lum = luminance(light);
     light += skycol.horizon/(1.0+lum);
+    
 
   } else {
     // overworld lighting
@@ -64,38 +99,51 @@ vec3 nlLighting(
 
     float sunLightAttenuation = clamp(0.5*(((2.0*step(TIME_OF_DAY, 0.5)-1.0)*(wPos.x*cos(NL_SUN_PATH_YAW)+wPos.y*sin(NL_SUN_PATH_YAW))/renderdistance) + 1.0), 0.0, 1.0);
     sunLightAttenuation = mix(1.0, sunLightAttenuation*sunLightAttenuation, dawnFactor);
-    sunLightAttenuation *= 1.0-0.4*env.rainFactor;
+    sunLightAttenuation *= 1.0-0.8*env.rainFactor;
 
     // shadow cast by sun light
     float shadow = step(0.93, uv1.y);
     shadow = max(shadow, (1.0 - NL_SHADOW_INTENSITY + (0.6*NL_SHADOW_INTENSITY*nightIntensity))*lit.y);
     shadow *= shade > 0.8 ? 1.0 : 0.8;
-    #if defined(NL_CLOUD_SHADOW) && (NL_CLOUD_TYPE == 1 || NL_CLOUD_TYPE == 2)
+    #ifdef NL_CLOUD_SHADOW
+      // shadow cast by simple clouds
       vec3 mainLightDir = env.sunDir.y > 0.0 ? env.sunDir : env.moonDir;
+      
       vec3 gPos = wPos + CAMERA_POS;
+      
       float cloudRelativeHeight = gPos.y-187.0;
       vec2 projectionOffset = cloudRelativeHeight*mainLightDir.xz/mainLightDir.y;
       vec2 projectedPos = gPos.xz + projectionOffset;
       float cloudFade = smoothstep(1.0, 0.5, length(0.002*(wPos.xz + projectionOffset)));
       cloudFade *= (1.0-dawnFactor*dawnFactor)*clamp(-0.12*(cloudRelativeHeight-7.0), 0.0, 1.0);
-      float cmask;
+      
       #if NL_CLOUD_TYPE == 1
-        // shadow cast by simple clouds
-        cmask = cloudNoise2D(projectedPos*NL_CLOUD1_SCALE, t, env.rainFactor)*cloudFade;
+    // 1.0 + 0.0 = no shadow
+    //0.0 + 1.0 = shadow
+        shadow *= 0.45 + 0.55*smoothstep(0.6, 0.0, cloudNoise2D(projectedPos*NL_CLOUD1_SCALE, t, env.rainFactor)*cloudFade);
       #elif NL_CLOUD_TYPE == 2
-        // shadow cast by rounded clouds  
-        projectedPos = NL_CLOUD2_SCALE * (projectedPos + vec2(1.0, 0.5) * (t * NL_CLOUD2_VELOCITY));
-        cmask = cloudDf(vec3(projectedPos.x, 0.5, projectedPos.y), env.rainFactor, NL_CLOUD2_SHAPE)*cloudFade;
+        shadow *= 0.7 + 0.3*smoothstep(0.6, 0.0, smoothstep(0.5, 1.0, texture2DLod(cloudTex, (projectedPos + vec2(1.0, 0.5)*(t*NL_CLOUD2_VELOCITY)) * 0.01 * NL_CLOUD2_SCALE, 0).r)*cloudFade);
+      #elif NL_CLOUD_TYPE == 3
+        vec2 p = projectedPos;
+        p *= 0.2*NL_CLOUD3_SCALE;
+        p = 1.9 * p.yx + vec2(7.8, 9.2);
+        float t1 = (t*NL_CLOUD3_SPEED)*0.4;
+        float c = cloudsNoiseVr(p, t1);
+        
+        vec2 tr = vec2(0.46, 0.64) - 0.1*env.rainFactor;
+        c = smoothstep(tr.x, tr.y, c);
+      
+        shadow *= 0.7 + 0.3*smoothstep(0.6, 0.0, c*cloudFade);
       #endif
-      shadow *= 0.3 + 0.7*smoothstep(0.6, 0.0, cmask);
     #endif
 
     // direct light from top
-    light = (NL_SUNLIGHT_INTENSITY*shadow*sunLightAttenuation)*sunLightTint(env.dayFactor, env.rainFactor);
+    float sunLightInten = mix(mix(NL_SUNLIGHT_INTENSITY, NXF_DAWN_INTENSITY, smoothstep(0.7, 1.5, dsn.y)), NXF_NIGHT_INTENSITY, dsn.z);
+    light = (sunLightInten*shadow*sunLightAttenuation)*sunLightTint(env.dayFactor, env.rainFactor);
 
     // sky ambient
-    lum = luminance(light);
-    light += (skycol.horizon + skycol.zenith)*(uv1.y/(1.0+lum));
+    //lum = luminance(light);
+    //light += (skycol.horizon + skycol.zenith)*(uv1.y/(1.0+lum));
 
   }
 
@@ -110,11 +158,11 @@ vec3 nlLighting(
   }
 
   // darken at crevices
-  light *= COLOR.g > 0.35 ? 1.0 : 0.8;
+  light *= COLOR.g > 0.35 ? 1.0 : 0.5;
 
   // brighten tree leaves
   if (isTree) {
-    light *= 1.25;
+    light *= 1.1;
   }
 
   return light;
@@ -124,7 +172,7 @@ void nlUnderwaterLighting(inout vec3 light, inout vec3 pos, vec2 lit, vec2 uv1, 
   if (uv1.y < 0.9) {
     float caustics = disp(tiledCpos, NL_WATER_WAVE_SPEED*t);
     caustics *= 3.0*caustics;
-    light += NL_UNDERWATER_BRIGHTNESS + NL_CAUSTIC_INTENSITY*caustics*(0.15 + lit.y + lit.x*0.7);
+    light += NL_UNDERWATER_BRIGHTNESS + NL_CAUSTIC_INTENSITY*caustics*(0.15 + lit.y + lit.x*0.7)*(1.0-dsn.z*0.9);
   }
   light *= mix(normalize(horizonCol), vec3_splat(0.6), lit.y*0.6);
   #ifdef NL_UNDERWATER_WAVE
@@ -163,13 +211,14 @@ vec3 nlEntityLighting(nl_skycolor skycol, nl_environment env, vec3 pos, vec4 nor
     sunLightAttenuation *= 1.0-0.5*env.rainFactor;
 
     // direct light from top
-    light = (NL_SUNLIGHT_INTENSITY*l*sunLightAttenuation)*sunLightTint(env.dayFactor, env.rainFactor);
+    float sunLightInten = mix(mix(NL_SUNLIGHT_INTENSITY, NXF_DAWN_INTENSITY, smoothstep(0.7, 1.5, dsn.y)), NXF_NIGHT_INTENSITY, dsn.z);
+    light = (sunLightInten*l*sunLightAttenuation)*sunLightTint(env.dayFactor, env.rainFactor);
     vec3 N = normalize(mul(world, normal)).xyz;
     light *= 0.9 + max(N.y, 0.0);
 
     // sky ambient
-    lum = luminance(light);
-    light += (skycol.horizon + skycol.zenith)*(l/(1.0+lum));
+    //lum = luminance(light);
+    //light += (skycol.horizon + skycol.zenith)*(uv1.y/(1.0+lum));
   }
 
   // torch light
@@ -197,7 +246,7 @@ vec3 nlEntityLighting(nl_skycolor skycol, nl_environment env, vec3 pos, vec4 nor
   if (env.underwater) {
     vec3 gPos = wPos + CAMERA_POS;
     float caustics = 0.2 + 0.2*sin(dot(gPos, vec3(1.8, 2.4, 2.1)) + 0.8*t);
-    light += 0.8*NL_UNDERWATER_BRIGHTNESS + NL_CAUSTIC_INTENSITY*caustics*(0.1 + tl);
+    light += 0.8*NL_UNDERWATER_BRIGHTNESS + NL_CAUSTIC_INTENSITY*caustics*(0.1 + tl)*(1.0-dsn.z*0.9);
     light *= mix(normalize(skycol.horizon), vec3_splat(0.5), tileLightCol.b*0.2);
   }
 

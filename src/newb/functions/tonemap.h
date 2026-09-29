@@ -3,7 +3,12 @@
 
 #include "utils.h"
 
-vec3 colorCorrection(vec3 col) {
+vec3 colorCorrection(vec3 col, vec3 zenith, vec3 tod) {
+  
+  #ifdef NXF_Z
+    col += zenith*mix(mix(NXF_Z_DAY, NXF_Z_SS, tod.y), NXF_Z_NIGHT, tod.z)*NXF_Z;
+  #endif
+  
   #ifdef NL_EXPOSURE
     col *= NL_EXPOSURE;
   #endif
@@ -20,8 +25,9 @@ vec3 colorCorrection(vec3 col) {
     const float c = 0.93;
     const float d = 0.56;
     const float e = 0.14;
-    col *= 0.85;
+    col *= 0.95;
     col = clamp((col*(a*col + b)) / (col*(c*col + d) + e), 0.0, 1.0);
+    
   #elif NL_TONEMAP_TYPE == 2
     // simple reinhard tonemap
     col = col/(1.0+col);

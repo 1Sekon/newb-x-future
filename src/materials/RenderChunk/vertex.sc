@@ -2,20 +2,24 @@ $input a_color0, a_position, a_texcoord0, a_texcoord1
 #ifdef INSTANCING
   $input i_data0, i_data1, i_data2, i_data3
 #endif
-$output v_color0, v_color1, v_fog, v_refl, v_texcoord0, v_lightmapUV, v_extra
+$output v_color0, v_color1, v_fog, v_refl, v_texcoord0, v_lightmapUV, v_extra, v_dayFac, v_zenith, v_cPos, v_wPos, v_sunDir, v_moonDir, v_time, v_fogColorAndReldist
 
 #include <bgfx_shader.sh>
-#include <newb/main.sh>
 
 uniform vec4 RenderChunkFogAlpha;
 uniform vec4 FogAndDistanceControl;
 uniform vec4 ViewPositionAndTime;
 uniform vec4 FogColor;
-uniform vec4 TimeOfDay;
+uniform vec4 DimensionID;
+uniform vec4 Day;
 uniform vec4 CameraPosition;
+
+#include <newb/main.sh>
 
 SAMPLER2D_AUTOREG(s_MatTexture);
 SAMPLER2D_AUTOREG(s_LightMapTexture);
+SAMPLER2D_AUTOREG(s_SunraysTexture);
+SAMPLER2D_AUTOREG(s_CloudTexture);
 
 void main() {
   #ifdef INSTANCING
@@ -30,6 +34,10 @@ void main() {
 
   #ifdef NL_CHUNK_LOAD_ANIM
     worldPos.y -= NL_CHUNK_LOAD_ANIM*RenderChunkFogAlpha.x*RenderChunkFogAlpha.x*RenderChunkFogAlpha.x;
+  #endif
+  
+  #ifdef WORLD_CURVATURE
+    worldPos.y -= length(worldPos.xz*WORLD_CURVATURE_RADIUS) * WORLD_CURVATURE;
   #endif
 
   #ifdef RENDER_AS_BILLBOARDS
@@ -51,7 +59,7 @@ void main() {
 
     vec4 color = a_color0;
   #endif
-
+  
   float relativeDist = camDis / FogAndDistanceControl.z;
 
   vec3 gPos = worldPos.xyz + CameraPosition.xyz;
@@ -85,7 +93,7 @@ void main() {
     bool isTree = false;
   #endif
 
-  nl_environment env = nlDetectEnvironment(TimeOfDay.x, FogColor.rgb, FogAndDistanceControl.xyz);
+  nl_environment env = nlDetectEnvironment(DimensionID.x, TimeOfDay.x, Day.x, FogColor.rgb, FogAndDistanceControl.xyz);
   nl_skycolor skycol = nlSkyColors(env);
 
   // time
@@ -105,20 +113,44 @@ void main() {
   #endif
 
   vec3 torchColor; // modified by nl_lighting
-  vec3 light = nlLighting(s_LightMapTexture, skycol, env, worldPos, torchColor, a_color0.rgb, uv1, lit, isTree, shade, t, FogAndDistanceControl.z, TimeOfDay.x, CameraPosition.xyz);
+  vec3 light = nlLighting(s_CloudTexture, s_LightMapTexture, skycol, env, worldPos, torchColor, a_color0.rgb, uv1, lit, isTree, shade, t, FogAndDistanceControl.z, TimeOfDay.x, CameraPosition.xyz);
 
+
+  float isWave = 0.0;
   #if defined(ALPHA_TEST) && (defined(NL_PLANTS_WAVE) || defined(NL_LANTERN_WAVE)) && !defined(RENDER_AS_BILLBOARDS)
-    nlWave(worldPos, light, env.rainFactor, uv1, lit, uv0, bPos, a_color0, cPos, tiledCpos, t, s_MatTexture, isColored, camDis, isTree);
+    nlWave(worldPos, light, env.rainFactor, uv1, lit, uv0, bPos, a_color0, cPos, tiledCpos, t, s_MatTexture, isColored, camDis, isTree, isWave, env);
   #endif
 
   // loading chunks
   relativeDist += RenderChunkFogAlpha.x;
 
   vec4 fogColor;
-  fogColor.rgb = nlRenderSky(skycol, env, viewDir, t, true);
-  fogColor.a = nlRenderFogFade(relativeDist, FogColor.rgb, FogAndDistanceControl.xy);
-  #if defined(NL_GODRAY) && defined(NL_FOG)
-    fogColor.a = mix(fogColor.a, 1.0, min(NL_GODRAY*nlRenderGodRayIntensity(cPos, worldPos, t, uv1, relativeDist, FogColor.rgb), 1.0));
+  fogColor.rgb = nlRenderSky(skycol, env, viewDir, t, false);
+  fogColor.a = nlRenderFogFade(relativeDist, FogColor.rgb, FogAndDistanceControl.xy, env, dsn, viewDir);
+  //fogColor.rgb = mix(skycol.horizon, fogColor.rgb, smoothstep(0.5, 1.0, fogColor.a));
+  #ifdef NL_GODRAY 
+    fogColor.a = mix(fogColor.a, 1.0, NL_GODRAY*(nlRenderGodRayIntensity(s_SunraysTexture, env.rainFactor, cPos, worldPos, t, uv1, relativeDist, FogColor.rgb, 0.6, 1.4, env) + nlRenderGodRayIntensity(s_SunraysTexture, env.rainFactor, cPos, worldPos, t, uv1, relativeDist, FogColor.rgb, 0.8, 1.6, env)*0.3));
+  #endif
+  
+  #ifdef NXF_SUNBLOOM
+  /*
+    if (!env.end && !env.end && env.underwater){
+      vec3 iyVD = vec3(viewDir.x, -viewDir.y, viewDir.z);
+      float avy = abs(iyVD.y);
+      float mask = 0.5 + (0.5*iyVD.y/(0.4 + avy));
+      vec2 g = clamp(0.5 - 0.5*vec2(dot(env.moonDir, iyVD), dot(env.sunDir, iyVD)), 0.0, 1.0);
+      vec2 g1 = 1.0-mix(sqrt(g), g, env.rainFactor);
+      vec2 g2 = g1*g1;
+      vec2 g4 = g2*g2;
+      
+      fogColor.a = clamp(fogColor.a + mix(0.0, (g4.x+g4.y)*mask*(1.0-0.9*env.rainFactor), 0.5)*relativeDist, 0.0, 1.0);
+      }
+     */
+    /*
+      float fctr = env.duskDt;
+      fctr *= fctr;
+      fogColor.a += (1.0-fogColor.a)*sunBloomS(viewDir, relativeDist, vec3(1.5, 0.65, 0.7))*(NXF_SUNBLOOM*0.32)*fctr*fctr*uv1.y;
+    */
   #endif
 
   if (env.nether) {
@@ -139,12 +171,12 @@ void main() {
     color.a = mix(color.a, 1.0, 0.5*clamp(relativeDist, 0.0, 1.0));
     if (a_color0.b > 0.3 && a_color0.a < 0.95) {
       water = 1.0;
-      refl = nlWater(color, worldPos, skycol, env, a_color0, viewDir, cPos, tiledCpos, gPos, CameraPosition.xyz, light, torchColor, lit, bPos.y, camDis, t);
+      refl = nlWater(s_SunraysTexture, color, worldPos, skycol, env, a_color0, viewDir, cPos, tiledCpos, gPos, CameraPosition.xyz, light, torchColor, lit, bPos.y, camDis, t, FogColor.rgb, relativeDist);
     } else {
-      refl = nlRefl(color, skycol, env, viewDir, worldPos, tiledCpos, CameraPosition.xyz, torchColor, lit, camDis, FogAndDistanceControl.z, t);
+      refl = nlRefl(s_SunraysTexture, color, skycol, env, viewDir, worldPos, tiledCpos, CameraPosition.xyz, torchColor, lit, camDis, FogAndDistanceControl.z, t, FogColor.rgb);
     }
   #else
-    refl = nlRefl(color, skycol, env, viewDir, worldPos, tiledCpos, CameraPosition.xyz, torchColor, lit, camDis, FogAndDistanceControl.z, t);
+    refl = nlRefl(s_SunraysTexture, color, skycol, env, viewDir, worldPos, tiledCpos, CameraPosition.xyz, torchColor, lit, camDis, FogAndDistanceControl.z, t, FogColor.rgb);
   #endif
 
   vec4 pos = mul(u_viewProj, vec4(worldPos, 1.0));
@@ -186,6 +218,14 @@ void main() {
   v_color0 = color;
   v_color1 = a_color0;
   v_fog = fogColor;
+  v_dayFac = env.dayFactor;
+  v_zenith = skycol.zenith;
+  v_cPos = cPos;
+  v_wPos = worldPos;
+  v_sunDir = env.sunDir;
+  v_moonDir = env.moonDir;
+  v_time = t;
+  v_fogColorAndReldist = vec4(FogColor.rgb, relativeDist);
 
   #else
 

@@ -2,6 +2,7 @@
 #define NOISE_H
 
 #include "utils.h"
+SAMPLER2D_AUTOREG(s_NoiseTexture);
 
 // functions under [1] are from https://gist.github.com/patriciogonzalezvivo/670c22f3966e662d2f83
 
@@ -10,12 +11,20 @@ float rand(highp vec2 n) {
   return fract(sin(dot(n, vec2(12.9898, 4.1414))) * 43758.5453);
 }
 
+// rand with transition
+float randt(vec2 n, vec2 t) {
+  return smoothstep(t.x, t.y, rand(n));
+}
+
 // 1D noise - used in plants,lantern wave
 float noise1D(highp float x) {
+  /*
   float x0 = floor(x);
   float t0 = x-x0;
   t0 *= t0*(3.0-2.0*t0);
   return mix(fract(sin(x0)*84.85), fract(sin(x0+1.0)*84.85), t0);
+  */
+  return texture2DLod(s_NoiseTexture, vec2(x, x)*0.01, 0).g;
 }
 
 // simpler rand
@@ -33,6 +42,7 @@ float disp(vec3 pos, float t) {
 
 // [1]
 float noise2D(vec2 u) {
+  /*
   vec2 u0 = floor(u);
   vec2 v = u-u0;
   v *= v*(3.0 - 2.0*v);
@@ -41,8 +51,11 @@ float noise2D(vec2 u) {
   float c2 = rand(u0+vec2(1.0, 1.0));
   float c3 = rand(u0+vec2(0.0, 1.0));
   return mix(mix(c0, c3, v.y), mix(c1, c2, v.y), v.x);
+  */
+  return texture2DLod(s_NoiseTexture, u*0.01, 0).b;
 }
 
+/*
 vec4 mod289(vec4 x) {
   return x - floor(x * (1.0 / 289.0)) * 289.0;
 }
@@ -71,13 +84,29 @@ float noise3D(vec3 p){
 
   return o4.y * d.y + o4.x * (1.0 - d.y);
 }
+*/
+
+float noise3D(vec3 p) {
+  vec3 w = abs(p);
+  w = w / (w.x + w.y + w.z);
+  vec3 n = vec3(
+  texture2D(s_NoiseTexture, p.yz*0.01).b*w.x, 
+  texture2D(s_NoiseTexture, p.xz*0.01).b*w.y, 
+  texture2D(s_NoiseTexture, p.xy*0.01).b*w.z
+  );
+    
+  return n.x + n.y + n.z;
+}
 
 float fastVoronoi2(vec2 pos, float f) {
+  /*
   vec4 p = pos.xyxy;
   p.zw += p.wz*vec2(0.4,0.5);
   p = fract(p) - 0.5;
   p *= p;
   return 1.0-f*min(p.x+p.y, p.z+p.w);
+  */
+  return 1.0-f*texture2DLod(s_NoiseTexture, pos.xy*0.1, 0).r;
 }
 
 float movingNoise2D(vec2 pos, float t, float f) {
