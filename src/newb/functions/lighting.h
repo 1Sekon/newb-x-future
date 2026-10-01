@@ -6,41 +6,7 @@
 #include "utils.h"
 #include "noise.h"
 #include "clouds.h"
-/*
-float playerShadow(sampler2D tex, vec3 pos, vec3 camPos, vec3 lastCamPos, float frameTime, vec3 sunDir, vec3 moonDir, float t){
-  vec3 mainLightDir = sunDir.y > 0.0 ? sunDir : moonDir;
-  float velSpeed = (length(lastCamPos.xz - camPos.xz) / frameTime);
-  
-  pos.x *= -1.0;
-  vec2 uv = pos.zx;
-  uv.x += 0.5;
-  uv *= 0.49;
-  uv += vec2(4.0, 1.0)/16.0;
-  //uv.y += sin(t*0.5)*0.4*max(wpos.z, 0.0);
-  
-  vec2 hand = vec2(
-    (uv.x > 0.0 && uv.x < 0.375 ? 1.0 : 0.0) * (uv.y > 0.5 ? 1.0 : 0.0), 
-    (uv.x >= 0.625 && uv.x < 1.0 ? 1.0 : 0.0) * (uv.y > 0.5 ? 1.0 : 0.0)
-    );
-  vec2 handMove = clamp(vec2(
-    0.05 * sin(-t * clamp(velSpeed, 0.0, 3.0) - 0.23) * hand.x, 
-    0.05 * sin(t * clamp(velSpeed, 0.0, 3.0) + 0.23) * hand.y
-    ), 0.0, 1.0);
-  
-  vec2 leg = vec2(
-    (uv.x >= 0.375 && uv.x <= 0.5 ? 1.0 : 0.0) * (uv.y > 0.3125 && uv.y < 1.0 ? 1.0 : 0.0), 
-    (uv.x > 0.5 && uv.x < 0.625 ? 1.0 : 0.0) * (uv.y > 0.3125 && uv.y < 1.0 ? 1.0 : 0.0)
-    );
-  vec2 legMove = clamp(vec2(
-    0.13 * sin(-t * clamp(velSpeed, 0.0, 3.0)) * leg.x, 
-    0.13 * sin(t * clamp(velSpeed, 0.0, 3.0)) * leg.y
-    ), 0.0, 1.0);
-    
-  float s = texture2D(tex, vec2(uv.x, uv.y + (handMove.x + handMove.y) + (legMove.x + legMove.y))).r;
-  
-  return s;
-}
-*/
+
 vec3 sunLightTint(float dayFactor, float rain) {
   float nightFactor = step(dayFactor, 0.0);
   float dawnFactor = 1.0-dayFactor*dayFactor;

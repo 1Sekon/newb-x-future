@@ -1,7 +1,7 @@
 {
   "name": "CloudTexture",
-  "register_slot": 11,
-  "binding_slot": 11,
+  "register_slot": 2,
+  "binding_slot": 2,
   "type": "texture2D",
   "precision": "lowp",
   "access": "readonly",

@@ -1,7 +1,7 @@
 {
   "name": "NoiseTexture",
-  "register_slot": 10,
-  "binding_slot": 10,
+  "register_slot": 1,
+  "binding_slot": 1,
   "type": "texture2D",
   "precision": "lowp",
   "access": "readonly",

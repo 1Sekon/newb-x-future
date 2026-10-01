@@ -58,8 +58,8 @@ jobs:
           ${{ github.workspace }}/tool/data
     - run: pip install -r requirements.txt
     - run: |
-        ./b.sh setup
-        ./b.sh pack -p android -v ${{ inputs.subversion }} --no-zip
+        ./build.sh setup
+        ./build.sh pack -p android -v ${{ inputs.subversion }} --no-zip
     - uses: actions/upload-artifact@v4
       with:
         name: nxf-android
@@ -82,8 +82,8 @@ jobs:
           ${{ github.workspace }}/tool/data
     - run: pip install -r requirements.txt
     - run: |
-        ./b.sh setup
-        ./b.sh pack -p ios -v ${{ inputs.subversion }} --no-zip
+        ./build.sh setup
+        ./build.sh pack -p ios -v ${{ inputs.subversion }} --no-zip
     - uses: actions/upload-artifact@v4
       with:
         name: nxf-ios
